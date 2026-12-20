@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from datetime import date, timedelta
+from unittest import mock
 
 TODAY = date.today()
 from pathlib import Path
@@ -37,6 +38,9 @@ class ExecutorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
+        # 凭据恢复链路会写真实保险库：把数据目录指向临时目录，避免污染仓库根的 data/
+        self._env = mock.patch.dict("os.environ", {"CHECKIN_HOME": str(self.root)})
+        self._env.start()
         (self.root / "contracts").mkdir()
         (self.root / "contracts" / "trae.cn.json").write_text(
             json.dumps(CONTRACT), encoding="utf-8")
@@ -53,6 +57,7 @@ class ExecutorTests(unittest.TestCase):
 
     def tearDown(self):
         self.storage.close()
+        self._env.stop()
         self.tmp.cleanup()
 
     def _executor(self, http_fn):

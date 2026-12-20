@@ -130,6 +130,16 @@ Trae Global 没有每日签到入口；WorkBuddy Global 定价页写的「每日
 
 浏览器连到上一次启动的旧进程时，前端新、后端旧，新 API 会 404。处理：后端提供 `GET /api/health` 带版本标识，前端启动时校验；`web --restart` 会结束占用端口的旧面板进程，`start.bat` / `启动面板.bat` 默认带 `--restart`。改了 API 时记得同步版本号。
 
+### 页面关闭自动停止服务（v0.1.14 起）
+
+面板页面每 1.5 秒 `GET /api/ping` 发心跳；`pagehide` / `beforeunload` 时用 `sendBeacon` 调 `POST /api/page-unload`，后端 `WebState.schedule_shutdown()` 延时 3 秒（`page_close_grace`）后 `server.shutdown()`，exe / 源码面板都不再后台常驻。`/api/ping` 与 `/api/health` 会 `cancel_shutdown()`，所以刷新页面不会误退出；`state.lock` 被签到任务占用时最多再等 30 秒，避免打断正在落库的请求。改这块要守住：
+
+- **不要在请求线程里直接 `server.shutdown()`**（会卡死 `serve_forever`），必须走 daemon 的 `threading.Timer`。
+- 改了 API 记得同步 `API_VERSION` / `API_CAPS`（`page.auto_shutdown`）与前端 `REQUIRED_CAPS`，否则旧后端会一直 404。
+- `--no-browser` 启动且从未打开页面时不会触发卸载事件，服务会一直运行（这是有意的，方便当后台服务用）。
+- `/api/page-unload` 无鉴权（面板只监听 127.0.0.1）；以后若要收紧，注意 `sendBeacon` 不能自定义请求头。
+- 改了前端 / 后端都要重新 `build.bat` 打包，exe 才会带上。回归测试：`tests/test_web.py` 的 `test_page_unload_schedules_shutdown_and_ping_cancels`、`test_health_cancels_pending_shutdown`。
+
 ### 模拟运行不能写真实数据库
 
 `run --simulate` 与面板「模拟运行」必须走 `executor._memory_finish()`：`persist=False`，只返回内存结果、不写 SQLite，输出文案带【模拟】前缀。曾经模拟运行污染过真实签到记录，加测试守住这条。

@@ -4,7 +4,7 @@
 >
 > 本仓库 [QAQ265/Credit](https://github.com/QAQ265/Credit) 基于 [tuxinlab/credit-checkin](https://github.com/tuxinlab/credit-checkin)（MIT 协议）修改而来，原项目版权、核心架构与多平台签到能力归原作者所有。
 >
-> 本分支主要改动：新增 **「网页签到（自定义网站）」**；面板 GitHub 链接与页脚署名、版本更新检查改为本仓库；补充启动、开机启动、自动签到与网页签到文档；修复 `.bat` 换行导致的启动乱码。
+> 本分支主要改动：新增 **「网页签到（自定义网站）」**；**关闭面板页面约 3 秒后自动停止服务**（exe 不再后台常驻）；面板 GitHub 链接与页脚署名、版本更新检查改为本仓库；补充启动、开机启动、自动签到与网页签到文档；修复 `.bat` 换行导致的启动乱码。
 
 一个开源的**每日自动签到 / 打卡工具**：统一管理 **WorkBuddy / Trae / Qoder** 的国内版（`cn`）与国际版（`global`）每日签到领积分，并支持在面板里自行添加任意网站做**网页签到**（自定义网站签到）。提供 **本地 Web 面板**与**命令行**两种用法，支持 Windows 每日定时自动签到、开机启动、模拟运行、历史记录与额度查询。Python 3.9+ 即可运行，**仅依赖标准库，无需 pip install**。
 
@@ -165,7 +165,7 @@ python -m checkin run --platform web --version cn
 
 按 `Win + R` 输入 `shell:startup` 回车，把 `start.bat`（或 exe）的快捷方式放进打开的文件夹，下次登录 Windows 会自动启动面板并打开浏览器。
 
-> 不想每次登录都弹浏览器：复制 `start.bat`，把最后一行改为 `python -m checkin web --port %PORT% --restart --no-browser`，让启动文件夹指向它。
+> 不想每次登录都弹浏览器：复制 `start.bat`，把最后一行改为 `python -m checkin web --port %PORT% --restart --no-browser`，让启动文件夹指向它。用 exe 时，把快捷方式的目标改成 `CreditCheckin.exe web --restart --no-browser`（双击无参数会打开浏览器）。
 
 也可用 PowerShell 一键创建快捷方式（路径改成实际目录）：
 

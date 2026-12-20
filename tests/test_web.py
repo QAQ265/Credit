@@ -42,6 +42,16 @@ def make_state(tmp: Path, simulate=True):
 
 
 class WebTests(unittest.TestCase):
+    def setUp(self):
+        # create_server / 默认保险库会创建 data 目录：把数据根指到临时目录，避免污染仓库
+        self._home = tempfile.TemporaryDirectory()
+        self._env = mock.patch.dict("os.environ", {"CHECKIN_HOME": self._home.name})
+        self._env.start()
+
+    def tearDown(self):
+        self._env.stop()
+        self._home.cleanup()
+
     def test_static_page_exists_and_has_tabs(self):
         page = STATIC_DIR / "index.html"
         self.assertTrue(page.is_file(), "面板页面必须存在")
