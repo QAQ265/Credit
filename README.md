@@ -1,4 +1,4 @@
-# Credit Checkin（网页签到增强版）
+# Credit Checkin —— 多平台每日自动签到 / 网页签到工具（WorkBuddy / Trae / Qoder / 自定义网站）
 
 > **项目来源与修改声明**
 >
@@ -6,7 +6,9 @@
 >
 > 本分支主要改动：新增 **「网页签到（自定义网站）」**；面板 GitHub 链接与页脚署名、版本更新检查改为本仓库；补充启动、开机启动、自动签到与网页签到文档；修复 `.bat` 换行导致的启动乱码。
 
-一个个人使用的每日签到工具，统一管理 **WorkBuddy / Trae / Qoder** 的国内版（`cn`）与国际版（`global`），并支持在面板里自行添加**网页签到**（任意网站）。提供 **本地 Web 面板**与**命令行**两种用法。Python 3.9+ 即可运行，**仅依赖标准库，无需 pip install**。
+一个开源的**每日自动签到 / 打卡工具**：统一管理 **WorkBuddy / Trae / Qoder** 的国内版（`cn`）与国际版（`global`）每日签到领积分，并支持在面板里自行添加任意网站做**网页签到**（自定义网站签到）。提供 **本地 Web 面板**与**命令行**两种用法，支持 Windows 每日定时自动签到、开机启动、模拟运行、历史记录与额度查询。Python 3.9+ 即可运行，**仅依赖标准库，无需 pip install**。
+
+> **搜索关键词 / Keywords**：每日签到、自动签到、签到脚本、网页签到、自定义网站签到、点击签到、自动打卡、积分领取、WorkBuddy 签到、WorkBuddy 每日积分、Trae 签到、Trae Credits、Qoder 签到、Qoder Credits、Windows 定时任务、Python 签到工具、daily check-in、auto check-in、web check-in、sign-in bot。
 
 > **免责声明**：仅限个人学习与自动化实践，非商业用途，与各平台厂商无关联。签到接口来自社区逆向或网页抓包、并非官方 API，请仅用于自己的账号并自行评估风险。
 
