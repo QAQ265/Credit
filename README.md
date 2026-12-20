@@ -89,11 +89,11 @@ python -m checkin run --simulate --force --platform web --version cn
 python -m checkin run --platform web --version cn
 ```
 
-### 4. 打包成 exe（可选）
+### 4. 直接下载 exe / 自己打包
 
-本仓库不提供预编译 exe；需要单文件程序时，在装有 Python 的 Windows 机器上运行 `build.bat`（自动安装 PyInstaller），产物在 `dist\CreditCheckin.exe`。
+**直接下载**：到 [Releases 发布页](https://github.com/QAQ265/Credit/releases/latest) 下载 `CreditCheckin-0.1.14.exe`（手动下载推荐，带版本号）即可，无需安装 Python。也可在已安装 Python 的 Windows 机器上运行 `build.bat`（自动安装 PyInstaller）自行构建，产物在 `dist\CreditCheckin.exe`。
 
-exe 模式的数据目录固定为 `%LOCALAPPDATA%\CreditCheckin\`（含 `config.json`、`data\`、`logs\`），与 exe 放在哪里无关。双击 exe 打开面板；被计划任务以 `--run` 调用则静默签到一次。
+exe 模式的数据目录固定为 `%LOCALAPPDATA%\CreditCheckin\`（含 `config.json`、`data\`、`logs\`），与 exe 放在哪里无关。双击 exe 打开面板；**关闭浏览器面板页面约 3 秒后 exe 自动退出**，不再后台常驻；被计划任务以 `--run` 调用则静默签到一次。
 
 ### 版本更新检查
 
