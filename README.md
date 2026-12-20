@@ -34,7 +34,24 @@
 
 ## 快速开始
 
-### 1. 源码启动（推荐）
+### 1. 下载 exe 双击启动（推荐，无需 Python）
+
+1. 打开 [Releases 发布页](https://github.com/QAQ265/Credit/releases/latest)，下载最新版 exe（当前为 **`CreditCheckin-0.1.14.exe`**，带版本号，手动下载推荐；`CreditCheckin.exe` 是固定名，内容相同，供程序内一键更新使用）。
+2. 把 exe 放到任意文件夹（建议桌面或自建目录，不要放 `C:\Program Files`），**双击打开**；浏览器会自动弹出面板 `http://127.0.0.1:8765`（没弹出就手动打开这个地址）。
+3. 按下方「在面板里配置」添加账号、配置凭据，先点 **模拟运行** 或直接 **立即签到**，最后点 **开启每日自动签到**。
+4. **关闭浏览器面板页面约 3 秒后，exe 会自动退出**，不再后台常驻；刷新页面不会误退出。
+5. 数据保存在 `%LOCALAPPDATA%\CreditCheckin\`（含 `config.json`、`data\`、`logs\`），与 exe 放在哪里无关；首次启动会自动生成空白配置（默认带 6 个 WorkBuddy/Trae/Qoder 占位账号，不用可在面板里删掉）。
+
+> 想自己构建单文件 exe：在装有 Python 3.9+ 的 Windows 机器上运行 `build.bat`（自动安装 PyInstaller），产物在 `dist\CreditCheckin.exe`。被计划任务以 `--run` 调用时则静默签到一次。
+
+### 2. 在面板里配置
+
+1. **账号配置 → 添加账号**：选平台/版本、填备注名，账号 ID 自动分配（如 `qoder-gl-01`）。
+2. **配置凭据**：WorkBuddy / Trae / Qoder 支持「自动获取本机凭据」，Qoder 还支持「设备授权登录」；也可手动粘贴 token。网页签到在「+ 添加网页签到」里配置网站，再到「配置凭据」填网站账号密码。
+3. **立即签到**（或先点 **模拟运行**，不发真实请求、不写库）。
+4. **每日自动签到**：设置时间后点「开启每日自动签到」。
+
+### 3. 源码启动（开发 / 自定义）
 
 需要本机装有 **Python 3.9+**（仅标准库，无需 `pip install`）。
 
@@ -48,7 +65,7 @@ python -m checkin init        # 生成 config.json + data/ logs/ 目录（首次
 
 启动面板：
 
-- **Windows**：直接双击 `start.bat`，会自动探测 Python、启动本地服务并打开浏览器；关掉黑色窗口即停止。
+- **Windows**：直接双击 `start.bat`，会自动探测 Python、启动本地服务并打开浏览器；关掉命令行窗口即停止。
 - **手动命令**（任意系统）：
 
 ```bash
@@ -61,16 +78,9 @@ python -m checkin web --port 9000 --no-browser
 >
 > 若提示「Failed to start. Check config.json exists: python -m checkin init」，说明还没执行 `python -m checkin init`。
 >
-> **关闭页面即退出服务**：面板页面每 1.5 秒向后端发一次心跳；关闭浏览器标签页（离开面板页面）约 3 秒后，后台服务 / exe 会自动退出，不再常驻后台。刷新页面不会误退出；用 `--no-browser` 启动且从未打开页面时服务会保持运行。
+> **关闭页面即退出服务**：面板页面每 1.5 秒向后端发一次心跳；关闭浏览器标签页（离开面板页面）约 3 秒后，后台服务会自动退出。刷新页面不会误退出；用 `--no-browser` 启动且从未打开页面时服务会保持运行。
 
-### 2. 在面板里配置
-
-1. **账号配置 → 添加账号**：选平台/版本、填备注名，账号 ID 自动分配（如 `qoder-gl-01`）。
-2. **配置凭据**：WorkBuddy / Trae / Qoder 支持「自动获取本机凭据」，Qoder 还支持「设备授权登录」；也可手动粘贴 token。网页签到在「+ 添加网页签到」里配置网站，再到「配置凭据」填网站账号密码。
-3. **立即签到**（或先点 **模拟运行**，不发真实请求、不写库）。
-4. **每日自动签到**：设置时间后点「开启每日自动签到」。
-
-### 3. 纯命令行（可选）
+### 4. 纯命令行（可选）
 
 ```bash
 python -m checkin validate            # 校验配置与契约
@@ -88,12 +98,6 @@ python -m checkin history --limit 20  # 查看历史
 python -m checkin run --simulate --force --platform web --version cn
 python -m checkin run --platform web --version cn
 ```
-
-### 4. 直接下载 exe / 自己打包
-
-**直接下载**：到 [Releases 发布页](https://github.com/QAQ265/Credit/releases/latest) 下载 `CreditCheckin-0.1.14.exe`（手动下载推荐，带版本号）即可，无需安装 Python。也可在已安装 Python 的 Windows 机器上运行 `build.bat`（自动安装 PyInstaller）自行构建，产物在 `dist\CreditCheckin.exe`。
-
-exe 模式的数据目录固定为 `%LOCALAPPDATA%\CreditCheckin\`（含 `config.json`、`data\`、`logs\`），与 exe 放在哪里无关。双击 exe 打开面板；**关闭浏览器面板页面约 3 秒后 exe 自动退出**，不再后台常驻；被计划任务以 `--run` 调用则静默签到一次。
 
 ### 版本更新检查
 
