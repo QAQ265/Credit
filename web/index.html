@@ -948,7 +948,7 @@ $('#btn-simulate').onclick=()=>runCheckin(true);
 $('#btn-refresh-history').onclick=()=>loadHistory().catch(e=>toast(e.message));
 $('#h-status').onchange=$('#h-platform').onchange=()=>loadHistory().catch(e=>toast(e.message));
 
-const REQUIRED_CAPS=['autofill.workbuddy','autofill.trae','qoder.device','run.simulate_memory_only','autofill.qoder','quota.overview','web.site'];
+const REQUIRED_CAPS=['autofill.workbuddy','autofill.trae','qoder.device','run.simulate_memory_only','autofill.qoder','quota.overview','web.site','page.auto_shutdown'];
 async function checkBackend(){
   try{
     const h=await api('/api/health');
@@ -963,6 +963,26 @@ async function checkBackend(){
     return false;
   }
 }
+// 关闭页面自动停止服务（exe/源码面板都不再后台常驻）：
+// 打开的页面每 1.5 秒 ping 一次；关闭或刷新页面时用 sendBeacon 通知后端，3 秒内没有新 ping 就退出进程。
+// 刷新页面时旧页面发的通知会被新页面的 ping/health 立刻取消，不会误关。
+let pageCloseNotified=false;
+function notifyPageClosed(){
+  if(pageCloseNotified)return;
+  pageCloseNotified=true;
+  try{
+    const blob=new Blob(['{}'],{type:'application/json'});
+    if(navigator.sendBeacon&&navigator.sendBeacon('/api/page-unload',blob))return;
+  }catch(e){}
+  try{fetch('/api/page-unload',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',keepalive:true});}catch(e){}
+}
+window.addEventListener('pagehide',notifyPageClosed);
+window.addEventListener('beforeunload',notifyPageClosed);
+window.addEventListener('pageshow',()=>{pageCloseNotified=false;});
+async function panelHeartbeat(){try{await fetch('/api/ping',{cache:'no-store'});}catch(e){}}
+panelHeartbeat();
+setInterval(panelHeartbeat,1500);
+
 checkBackend().then(ok=>{ if(ok){ loadVersion(false).catch(()=>{}); loadOverview().catch(e=>{$('#notice').innerHTML=`<div class="banner err">连接失败：${esc(e.message)}</div>`}); } });
 setInterval(()=>{if(current==='overview'&&!$('#btn-run').disabled)loadOverview().catch(()=>{});},15000);
 // 每 30 分钟静默查一次版本：面板常开时也能发现新版本（后端有 1 小时缓存，不会频繁打 GitHub）

@@ -60,6 +60,8 @@ python -m checkin web --port 9000 --no-browser
 > 双击 `start.bat` 若出现 `'t' 不是内部或外部命令`、`'http:' 不是内部或外部命令` 或中文乱码，说明它被存成了 LF 换行（cmd 只认 CRLF）。用编辑器把 `start.bat`、`build.bat` 另存为 CRLF 即可，或直接执行 `python -m checkin web --restart`。
 >
 > 若提示「Failed to start. Check config.json exists: python -m checkin init」，说明还没执行 `python -m checkin init`。
+>
+> **关闭页面即退出服务**：面板页面每 1.5 秒向后端发一次心跳；关闭浏览器标签页（离开面板页面）约 3 秒后，后台服务 / exe 会自动退出，不再常驻后台。刷新页面不会误退出；用 `--no-browser` 启动且从未打开页面时服务会保持运行。
 
 ### 2. 在面板里配置
 
@@ -228,7 +230,7 @@ schtasks /Create /TN "CreditCheckinPanel" /TR "\"D:\你的路径\Credit\start.ba
 python -m unittest discover -s tests -v
 ```
 
-当前 204 个测试全部通过，覆盖契约解析与判定、HTTP 状态码防护、计划去重、重试/漂移/令牌续期、并发锁、凭据自动获取、额度查询、Web API、定时任务注册，以及网页签到的 cURL 解析、配置校验、适配器判定与 Web API 流程。
+当前 207 个测试全部通过，覆盖契约解析与判定、HTTP 状态码防护、计划去重、重试/漂移/令牌续期、并发锁、凭据自动获取、额度查询、Web API、定时任务注册，以及网页签到的 cURL 解析、配置校验、适配器判定与 Web API 流程。
 
 ---
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -227,6 +228,73 @@ class WebTests(unittest.TestCase):
             self.assertGreater(port, 0)
             server.server_close()
             ctx["storage"].close()
+
+    def test_panel_has_auto_shutdown_heartbeat(self):
+        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        for key in ("page.auto_shutdown", "/api/page-unload", "/api/ping",
+                    "pagehide", "beforeunload", "panelHeartbeat"):
+            self.assertIn(key, html)
+
+    def test_page_unload_schedules_shutdown_and_ping_cancels(self):
+        """关闭页面后服务自动停止；刷新/其它页面 ping 时取消退出。"""
+        with tempfile.TemporaryDirectory() as td:
+            state, ctx = make_state(Path(td))
+            server = create_server(ctx, host="127.0.0.1", port=0)
+            bound = server.RequestHandlerClass.state
+            bound.page_close_grace = 0.3
+            host, port = server.server_address
+            t = threading.Thread(target=server.serve_forever,
+                                 kwargs={"poll_interval": 0.05}, daemon=True)
+            t.start()
+            try:
+                base = f"http://{host}:{port}"
+                unload = urllib.request.Request(
+                    base + "/api/page-unload", data=b"{}",
+                    headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(unload, timeout=3) as r:
+                    self.assertTrue(json.loads(r.read().decode())["scheduled"])
+                # 页面刷新：新页面很快 ping → 取消退出
+                with urllib.request.urlopen(base + "/api/ping", timeout=3) as r:
+                    self.assertTrue(json.loads(r.read().decode())["ok"])
+                time.sleep(0.5)
+                self.assertTrue(t.is_alive(), "仍有页面在用（ping）时不应退出")
+                # 再次关闭且没有新的 ping → 延时后服务自动停止
+                with urllib.request.urlopen(unload, timeout=3):
+                    pass
+                t.join(timeout=2.0)
+                self.assertFalse(t.is_alive(), "页面关闭后服务应自动停止")
+            finally:
+                if t.is_alive():
+                    server.shutdown()
+                server.server_close()
+                ctx["storage"].close()
+
+    def test_health_cancels_pending_shutdown(self):
+        with tempfile.TemporaryDirectory() as td:
+            state, ctx = make_state(Path(td))
+            server = create_server(ctx, host="127.0.0.1", port=0)
+            bound = server.RequestHandlerClass.state
+            bound.page_close_grace = 0.3
+            host, port = server.server_address
+            t = threading.Thread(target=server.serve_forever,
+                                 kwargs={"poll_interval": 0.05}, daemon=True)
+            t.start()
+            try:
+                base = f"http://{host}:{port}"
+                req = urllib.request.Request(
+                    base + "/api/page-unload", data=b"{}",
+                    headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(req, timeout=3):
+                    pass
+                with urllib.request.urlopen(base + "/api/health", timeout=3) as r:
+                    health = json.loads(r.read().decode())
+                self.assertIn("page.auto_shutdown", health["capabilities"])
+                time.sleep(0.5)
+                self.assertTrue(t.is_alive(), "health 检查应取消自动退出")
+            finally:
+                server.shutdown()
+                server.server_close()
+                ctx["storage"].close()
 
 
 if __name__ == "__main__":

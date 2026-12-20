@@ -32,9 +32,9 @@ from . import paths
 STATIC_DIR = paths.static_dir()
 
 # 后端能力版本：新增 API/路由时递增，页面用它检测"后端是否为最新代码"
-API_VERSION = "2026-12-20.1"
+API_VERSION = "2026-12-20.2"
 API_CAPS = ["autofill.workbuddy", "autofill.trae", "qoder.device", "schedule.install",
-            "run.simulate_memory_only", "autofill.qoder", "identity.detected", "account.enable_cascades_version", "version.unsupported", "qoder.device_headers", "account.auto_id", "token.refresh", "verify.endpoint", "trend.chart", "account.rename", "config.general", "run.lock", "quota.overview", "web.site"]
+            "run.simulate_memory_only", "autofill.qoder", "identity.detected", "account.enable_cascades_version", "version.unsupported", "qoder.device_headers", "account.auto_id", "token.refresh", "verify.endpoint", "trend.chart", "account.rename", "config.general", "run.lock", "quota.overview", "web.site", "page.auto_shutdown"]
 
 
 def default_vault_keys():
@@ -52,8 +52,58 @@ class WebState:
         self.ctx = ctx
         self.allow_local_decrypt = allow_local_decrypt
         self.lock = threading.Lock()
+        # 页面关闭后延时停止服务（刷新页面时新页面会立即 ping/health 取消）
+        self.httpd = None
+        self.page_close_grace = 3.0
+        self._shutdown_lock = threading.Lock()
+        self._shutdown_timer: Optional[threading.Timer] = None
+        self._shutdown_deferred = 0.0
         from .utils import now_local
         self.started_at = now_local(ctx.get("cfg", {}).get("timezone", "Asia/Shanghai")).isoformat(timespec="seconds")
+
+    def cancel_shutdown(self) -> None:
+        """取消待执行的自动关闭（页面刷新或仍有其它页面在 ping）。"""
+        with self._shutdown_lock:
+            timer = self._shutdown_timer
+            self._shutdown_timer = None
+        if timer is not None:
+            timer.cancel()
+
+    def schedule_shutdown(self, grace: Optional[float] = None, *,
+                          _deferred: bool = False) -> None:
+        """页面全部关闭后延时关闭面板服务（默认 3 秒）。"""
+        delay = self.page_close_grace if grace is None else grace
+        if not _deferred:
+            self._shutdown_deferred = 0.0
+        with self._shutdown_lock:
+            if self._shutdown_timer is not None:
+                self._shutdown_timer.cancel()
+            timer = threading.Timer(delay, self._shutdown_now)
+            timer.daemon = True
+            self._shutdown_timer = timer
+            timer.start()
+
+    def _shutdown_now(self) -> None:
+        with self._shutdown_lock:
+            self._shutdown_timer = None
+        # 有签到任务正在执行时先等它结束（最多等 30 秒），避免打断正在落库的请求
+        if self.lock.locked() and self._shutdown_deferred < 30.0:
+            self._shutdown_deferred += 2.0
+            self.schedule_shutdown(grace=2.0, _deferred=True)
+            return
+        server = self.httpd
+        if server is None:
+            return
+        try:
+            logger = self.ctx.get("logger")
+            if logger:
+                logger.info("面板页面已关闭，自动停止服务")
+        except Exception:
+            pass
+        try:
+            server.shutdown()
+        except Exception:
+            pass
 
     @property
     def cfg(self):
@@ -407,10 +457,17 @@ class WebHandler(BaseHTTPRequestHandler):
                 return
             if path == "/api/health":
                 import time as _t
+                # 新页面加载时会调用 health：取消可能残留的"页面关闭"延时退出
+                self.state.cancel_shutdown()
                 self._send_json({"ok": True, "api_version": API_VERSION,
                                  "capabilities": API_CAPS,
                                  "started_at": getattr(self.state, "started_at", ""),
                                  "pid": __import__("os").getpid()})
+                return
+            if path == "/api/ping":
+                # 页面心跳：只要还有打开的页面在 ping，就取消延时退出
+                self.state.cancel_shutdown()
+                self._send_json({"ok": True})
                 return
             if path == "/api/update/progress":
                 from .updater import download_progress
@@ -669,6 +726,11 @@ class WebHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         try:
+            if path == "/api/page-unload":
+                # 页面关闭/刷新时由 sendBeacon 触发：延时关闭；新页面很快会 ping/health 取消
+                self.state.schedule_shutdown()
+                self._send_json({"ok": True, "scheduled": True})
+                return
             if path == "/api/curl/parse":
                 payload = self._read_json()
                 try:
@@ -870,4 +932,6 @@ def create_server(ctx: Dict[str, Any], *, host: str = "127.0.0.1", port: int = 8
     ctx.setdefault("vault_encrypted", CredentialVault(vault_path()).is_encrypted())
     state = WebState(ctx, allow_local_decrypt=allow_local_decrypt)
     handler = type("BoundWebHandler", (WebHandler,), {"state": state})
-    return ThreadingHTTPServer((host, port), handler)
+    server = ThreadingHTTPServer((host, port), handler)
+    state.httpd = server
+    return server
