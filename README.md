@@ -36,7 +36,7 @@
 
 ### 1. 下载 exe 双击启动（推荐，无需 Python）
 
-1. 打开 [Releases 发布页](https://github.com/QAQ265/Credit/releases/latest)，下载最新版 exe（当前为 **`CreditCheckin-0.1.14.exe`**，带版本号，手动下载推荐；`CreditCheckin.exe` 是固定名，内容相同，供程序内一键更新使用）。
+1. 打开 [Releases 发布页](https://github.com/QAQ265/Credit/releases/latest)，下载最新版 exe（当前为 **`CreditCheckin-0.1.15.exe`**，带版本号，手动下载推荐；`CreditCheckin.exe` 是固定名，内容相同，供程序内一键更新使用）。
 2. 把 exe 放到任意文件夹（建议桌面或自建目录，不要放 `C:\Program Files`），**双击打开**；浏览器会自动弹出面板 `http://127.0.0.1:8765`（没弹出就手动打开这个地址）。
 3. 按下方「在面板里配置」添加账号、配置凭据，先点 **模拟运行** 或直接 **立即签到**，最后点 **开启每日自动签到**。
 4. **关闭浏览器面板页面约 3 秒后，exe 会自动退出**，不再后台常驻；刷新页面不会误退出。
